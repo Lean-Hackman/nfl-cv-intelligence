@@ -149,3 +149,32 @@ reinstall the editable package when entry points or dependencies change:
 git pull --ff-only
 python -m pip install -e ".[vision,dev]"
 ```
+
+## Learn from visible playback during a session
+
+With the vision extra installed, use a training game you have permission to
+process. Keep evaluation games out of training. Replace GAME_ID with a value
+from nflcv-live --list-games. Omit --espn for visual learning without a feed.
+
+~~~powershell
+nflcv-live --select-region --game-id GAME_ID --espn --device 0 --mode live --learn runs/encoder.pt --output runs/game1.jsonl
+~~~
+
+Use a new journal filename for each run. Add --resume-learning to continue
+the same checkpoint. Use --learn-device cuda:0 for GPU training if inference
+has memory and latency headroom. CPU training is the default. Watch training
+steps, dropped samples and masked loss on the dashboard. Stop with Ctrl+C.
+
+The optional worker samples healthy frames in live mode up to twice per second.
+Mark replays, breaks and pauses manually to stop new samples. Already queued
+samples can finish. The worker keeps up to 128 resized 160×96 BGR images in RAM
+plus eight pending samples. It masks random patches and trains a small convolutional
+autoencoder to reconstruct their pixels. It saves model and optimizer state
+after the first step, every 30 steps thereafter and on normal shutdown. Use one
+writer per checkpoint. Raw frames are discarded. Old journals cannot supply pixels.
+Demo checkpoints stay separate from real sessions.
+
+This experiment learns appearance, including any graphics in the region.
+It has no motion objective or player labels. Scoreboard updates remain separate.
+The checkpoint is independent of YOLO and does not change live detections.
+Assess transfer on held-out games before claiming football-specific gains.

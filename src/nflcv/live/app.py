@@ -119,6 +119,13 @@ def parser():
         "--max-frames", type=int, help="Stop after at least this many processed frames"
     )
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument(
+        "--learn",
+        type=Path,
+        help="Train a masked image encoder on live pixels and write a .pt checkpoint",
+    )
+    p.add_argument("--resume-learning", action="store_true")
+    p.add_argument("--learn-device", default="cpu", help="cpu or cuda:0")
     p.add_argument("--no-dashboard", action="store_true")
     return p
 
@@ -257,6 +264,28 @@ def main(argv=None):
         **control,
     )
     engine = LiveRuntime(config, capture_factory, detector_factory, feed)
+    if args.resume_learning and not args.learn:
+        p.error("--resume-learning requires --learn")
+    if args.learn:
+        if args.learn.suffix != ".pt" or args.learn.resolve() in {
+            args.output.resolve(),
+            Path(args.model).resolve(),
+        }:
+            p.error("Choose a separate .pt checkpoint for learning")
+        if not args.demo and args.mode != "live":
+            p.error(
+                "Set --mode live to enable sampling, then mark pauses and replays in the dashboard"
+            )
+        from nflcv.live.learning import Learner
+
+        config["learning"] = "masked-v1"
+        engine.learner = Learner(
+            args.learn,
+            config["game_id"],
+            args.demo,
+            args.learn_device,
+            args.resume_learning,
+        )
     dashboard = None
     try:
         if not args.no_dashboard:

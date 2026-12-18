@@ -111,6 +111,7 @@ class LiveRuntime:
         self, config, capture_factory, detector_factory, feed=None, clock=time.time
     ):
         self.config = config
+        self.learner = None
         self.capture_factory, self.detector_factory, self.feed = (
             capture_factory,
             detector_factory,
@@ -190,6 +191,8 @@ class LiveRuntime:
                     image,
                     health.update(image, time.monotonic()),
                 )
+                if self.learner and item.health == "ok" and self.state.mode == "live":
+                    self.learner.offer(item.image, time.monotonic())
                 dropped = put_latest(self.frames, item)
                 with self.lock:
                     self.stats["frames_captured"] += 1
@@ -378,6 +381,8 @@ class LiveRuntime:
         try:
             if on_start:
                 on_start()
+            if self.learner:
+                self.learner.thread.start()
             for name, worker in [
                 ("capture", self.capture_worker),
                 ("inference", self.inference_worker),
@@ -387,6 +392,10 @@ class LiveRuntime:
                 self.threads.append(thread)
                 thread.start()
             while True:
+                if self.learner:
+                    self.stats.update(self.learner.stats)
+                    if self.learner.error:
+                        break
                 self.drain(self.events, journal)
                 for _ in range(self.controls.maxsize):
                     try:
@@ -422,6 +431,19 @@ class LiveRuntime:
                         dict(kind="error", message=f"{thread.name}: shutdown timeout"),
                         journal,
                     )
+            if self.learner and self.learner.thread.ident is not None:
+                try:
+                    self.learner.close()
+                except RuntimeError:
+                    self.failure = True
+                    self.apply_and_record(
+                        dict(
+                            kind="error",
+                            message=f"Training failed: {type(self.learner.error).__name__}",
+                        ),
+                        journal,
+                    )
+                self.stats.update(self.learner.stats)
             self.drain(self.events, journal)
             self.drain(self.observations, journal)
             with self.lock:
