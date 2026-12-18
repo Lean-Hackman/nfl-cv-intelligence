@@ -2,6 +2,10 @@
 
 A modular v0.1 football video perception application plus a separate statistical
 play-prediction baseline. See [the review](docs/REVIEW.md) for scope and limitations.
+Development priorities, training experiments and acceptance gates are in the
+[roadmap](docs/ROADMAP.md). Record measured runs in the
+[experiment register](experiments/README.md).
+
 The reference specification is [arccv.md](arccv.md); its historical setup commands
 are reference material. The installable `src/nflcv` package is the implementation.
 
