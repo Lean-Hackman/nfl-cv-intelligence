@@ -1,0 +1,123 @@
+# NFL CV Intelligence
+
+A modular v0.1 football video perception application plus a separate statistical
+play-prediction baseline. See [the review](docs/REVIEW.md) for scope and limitations.
+The reference specification is [arccv.md](arccv.md); its historical setup commands
+are reference material. The installable `src/nflcv` package is the implementation.
+
+## GPU PC setup (Windows PowerShell)
+
+Install Git and Python 3.11 or 3.12. After this folder is pushed to your repository:
+
+```powershell
+Set-Location F:\
+git clone https://github.com/Lean-Hackman/nfl-cv-intelligence.git nfl-vision
+Set-Location nfl-vision
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+```
+
+Install a CUDA-enabled PyTorch/torchvision build using the current
+[official PyTorch selector](https://pytorch.org/get-started/locally/) for Windows,
+pip, and a CUDA build compatible with your RTX 5070 and NVIDIA driver. Do this
+inside the virtual environment. If you already have a compatible environment,
+activate that instead; no PyTorch reinstall is needed. An older CUDA build may
+recognize the card yet fail to execute kernels, so the doctor runs a tensor operation.
+
+```powershell
+python -m pip install -e ".[vision,dev]"
+nflcv-vision --doctor --device 0
+python -m pytest -q
+```
+
+If PowerShell activation is blocked, use `.\.venv\Scripts\python.exe` in place
+of `python` and `python -m nflcv.vision.app` in place of `nflcv-vision`.
+The doctor checks dependencies and device execution; it does not test desktop capture.
+
+## Run perception
+
+```powershell
+nflcv-vision --source video --path "F:\nfl-vision\data\raw\test.mp4" --camera all22 --device 0
+nflcv-vision --source screen --monitor 1 --camera broadcast --device 0 --output runs\screen.jsonl
+```
+
+The first run downloads pretrained `yolo11n.pt` weights through Ultralytics.
+Use `--model PATH` for locally available weights. The detector follows the
+[Ultralytics persistent tracking API](https://docs.ultralytics.com/modes/track/)
+and explicitly selects ByteTrack. It detects COCO **people**, including officials,
+coaches, and spectators; it does not identify NFL players or detect the football.
+
+Two windows show the original and annotated frames. Press **q** to quit or **r**
+to reset tracking after a cut/replay. Use a separate display for the overlay when
+capturing a screen to prevent capturing the overlay itself. Capture only authorized
+visible playback; protected playback may appear black. No DRM bypass is implemented.
+
+For a bounded benchmark without windows:
+
+```powershell
+nflcv-vision --source video --path data\raw\test.mp4 --camera broadcast --device 0 --headless --max-frames 300 --output runs\broadcast.jsonl
+```
+
+Use a new output filename for each run; existing files are never overwritten.
+`--device auto` selects CUDA when available, otherwise CPU; `--device cpu` allows
+functional testing on other machines. Defaults: confidence 0.25, image size 960,
+FP16 on CUDA. Reduce `--image-size 640` if memory or throughput is a problem.
+
+Each JSONL row contains a frame index, source timestamp (seconds), camera mode,
+segment ID, cut flag, frame dimensions, latency, throughput and person observations
+with confidence, bounding boxes and nullable tracking ID. Coordinates and arrows
+are in image pixels, not field yards or physical velocities. Identify a track by
+**(run, segment_id, track_id)**; IDs can restart. File timestamps use frame index/FPS
+and assume constant frame rate. Latency measures capture, detection and trajectory
+update; displayed throughput includes preceding output/display work. Summary p50
+and p95 latency includes first-frame model warmup. Files process as fast as possible,
+without real-time playback pacing. JSON output is streaming; frames are not buffered.
+
+Broadcast cut detection compares grayscale thumbnails. It can miss cuts or react
+to flashes/fast camera movement. Tracking across cuts, replays and occlusions is
+not solved. Both camera modes share the same engine/output; All-22 mode disables
+this heuristic. Ball detection, field mapping, team/jersey recognition and temporal
+transformers remain future milestones.
+
+## Statistical baseline
+
+```powershell
+nflcv-train path\to\play_by_play.csv --output artifacts
+```
+
+Accepts nflverse-style CSV/CSV.GZ/Parquet. Predicts run/pass, yards and final game
+result from pre-play features, with latest-season or complete-game holdout. Input
+must include game identifiers and final score label columns (`total_home_score`,
+`total_away_score`); final scores must be consistent within a game. Raw cumulative
+in-game score columns must first be converted to game-final labels. See
+`nflcv.predict.predict` for inference. Only load trusted joblib model bundles.
+
+## Development and repository handoff
+
+```powershell
+python -m pip install -e ".[vision,dev]"
+python -m pytest -q
+python -m compileall -q src main.py
+```
+
+GitHub Actions checks Windows and Linux with synthetic video and mocked detections;
+it does not download weights or require a GPU. Video, weights, model bundles,
+virtual environments, secrets and run outputs are excluded by `.gitignore`.
+Dependencies have compatibility ranges, not an exact GPU environment lock. After
+validating on the GPU PC, save `python -m pip freeze > runs\gpu-environment.txt`
+with your benchmark results. Review the applicable Ultralytics code/model license
+before distributing or commercializing a derived application.
+
+To create and push the initial repository after reviewing the files:
+
+```powershell
+git init -b main
+git add .
+git diff --cached --stat
+git commit -m "Add NFL vision perception baseline and GPU setup"
+git remote add origin https://github.com/Lean-Hackman/nfl-cv-intelligence.git
+git push -u origin main
+```
+
+No remote repository or credentials are configured by this project.
