@@ -27,7 +27,7 @@ class VideoFile:
 
 
 class ScreenCapture:
-    def __init__(self, monitor=1):
+    def __init__(self, monitor=1, region=None):
         import mss
 
         self.sct = mss.mss()
@@ -35,6 +35,13 @@ class ScreenCapture:
             self.sct.close()
             raise ValueError("Monitor must identify an individual display (1 or greater).")
         self.monitor = self.sct.monitors[monitor]
+        if region is not None:
+            left, top, width, height = region
+            if min(left, top) < 0 or min(width, height) <= 0 or left + width > self.monitor['width'] or top + height > self.monitor['height']:
+                self.sct.close()
+                raise ValueError('Region must fit within the selected monitor (left,top,width,height).')
+            self.monitor = dict(left=self.monitor['left'] + left, top=self.monitor['top'] + top,
+                                width=width, height=height)
         self.start = time.perf_counter()
 
     def read(self):

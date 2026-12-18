@@ -1,15 +1,58 @@
 # Training and development roadmap
 
-Status: v0.1 implemented; target GPU and real-footage validation pending.
+Status: standalone perception and concurrent live runtime implemented; target GPU
+and real-footage validation pending.
 This is the working plan. `arc.md` and `arccv.md` are reference proposals.
 Targets below are proposed acceptance criteria, not measured results. Freeze
 numerical quality targets after the first labeled baseline and before tuning.
+
+## Intended live system
+
+The production input is authorized game playback visible in a browser on the GPU
+PC, captured from the desktop or a selected playback region. No physical camera
+is required. “All-22” and “broadcast” describe the source viewing angle, not capture
+hardware. Local video files are reproducible development and evaluation fixtures.
+
+The objective is continuous observation: browser pixels → visual observations,
+while an independent structured-data adapter receives live game updates. A
+synchronization layer associates both streams with game, period, clock, play and
+observation time before an incremental state engine updates football context and
+predictions. Each update must use only evidence available at that moment.
+
+Browser video and data feeds can have different delays. Record source event time
+when provided, local arrival time, frame capture time and alignment confidence.
+Do not join streams by wall-clock arrival alone. Handle delayed/corrected events,
+replays, paused playback, advertisements, missing data and cuts explicitly. Show
+unknown/stale state when alignment is uncertain. Browser playback is the primary
+live workflow; file benchmarks are a supporting development tool.
+
+Current implementation supports full-display and selected-region native capture,
+independent JSONL/HTTP ingestion, a best-effort public scoreboard adapter, manual
+delay alignment, incremental context, dashboard and state replay. Browser playback
+control, automatic clock/replay recognition and learned fusion are not implemented.
+See [the live-system guide](LIVE_SYSTEM.md) for exact contracts and limitations.
+
+### Immediate live-integration track
+
+- Implemented and tested locally: region selection, timestamped event schema,
+  provider adapters, corrections, manually calibrated alignment, bounded workers,
+  local dashboard, session recording and deterministic state replay.
+- Next on the GPU PC: validate visible browser capture and CUDA inference; confirm
+  real feed updates and delay against visible transitions; run an extended session
+  including pauses, replays, advertisements and unavailable sources.
+- Still a later capability: automatic scoreboard/clock reading, automatic playback
+  phase recognition, native playback actions and learned vision/data fusion.
+
+This track proceeds alongside dataset and perception work. It does not wait for
+a transformer. A live milestone requires both streams operating together on the
+target PC with measured alignment and latency; a synthetic demo does not close it.
 
 ## Milestones
 
 | Stage | Deliverable | Evidence required to advance | Status |
 | --- | --- | --- | --- |
 | M0 / v0.1 | Reliable acquisition, detection and temporary tracking | CUDA doctor succeeds; video and permitted screen capture work; complete bounded runs on both camera types; reproducible timing and reviewed overlays | Implemented, validation pending |
+| L1 / live integration | Browser observation plus structured live data and incremental state | Provider configured; timestamp/correction handling; tested stream alignment; bounded queues; extended live session and replay verification | Runtime implemented; target-PC session pending |
 | M1 / v0.2a | Dataset and evaluation harness | Versioned annotations, game-disjoint splits, label audit, measured pretrained baseline by camera type and player size | Planned |
 | M2 / v0.2b | Football-specific detector and stable tracks | Fine-tuned model improves held-out player detection over pretrained baseline; tracking evaluated separately; latency/VRAM budget met; ball measured separately | Planned |
 | M3 / v0.3 | Field coordinates and trajectories | Calibration tested against held-out landmarks; camera motion handled or invalid mapping flagged; position error in yards reported | Planned |

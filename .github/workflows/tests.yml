@@ -12,5 +12,14 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -e ".[dev]" opencv-python
+      - run: python -m ruff check src tests main.py
       - run: python -m pytest -q
       - run: python -m compileall -q src main.py
+      - name: Parse PowerShell launcher
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path scripts/start-live.ps1), [ref]$tokens, [ref]$parseErrors)
+          if ($parseErrors.Count) { $parseErrors; exit 1 }

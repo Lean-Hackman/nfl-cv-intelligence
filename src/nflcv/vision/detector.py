@@ -1,11 +1,18 @@
 class PlayerDetector:
     def __init__(self, model, device, confidence, image_size):
         from ultralytics import YOLO
+        from ultralytics.cfg import DEFAULT_CFG_DICT
 
         self.model = YOLO(model)
         self.options = dict(persist=True, classes=[0], tracker='bytetrack.yaml',
                             conf=confidence, imgsz=image_size, device=device,
-                            half=device != 'cpu', verbose=False)
+                            verbose=False)
+        if device != 'cpu':
+            # New releases use quantize; retain support for older 8.x installs.
+            if 'quantize' in DEFAULT_CFG_DICT:
+                self.options['quantize'] = 16
+            else:
+                self.options['half'] = True
 
     def reset(self):
         predictor = getattr(self.model, 'predictor', None)

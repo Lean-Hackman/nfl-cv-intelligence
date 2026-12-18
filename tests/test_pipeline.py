@@ -22,7 +22,6 @@ def sample_data() -> pd.DataFrame:
                         "ydstogo": 5 + play_number % 6,
                         "yardline_100": 20 + game_number,
                         "game_seconds_remaining": 3600 - play_number * 30,
-                        "score_differential": game_number % 7 - 3,
                         "posteam": "AAA" if game_number % 2 else "BBB",
                         "home_team": "AAA",
                         "score_differential": (game_number % 7 - 3)

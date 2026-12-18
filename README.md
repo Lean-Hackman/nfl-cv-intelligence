@@ -1,7 +1,15 @@
 # NFL CV Intelligence
 
-A modular v0.1 football video perception application plus a separate statistical
+A modular live football observer plus a separate statistical
 play-prediction baseline. See [the review](docs/REVIEW.md) for scope and limitations.
+The intended live workflow watches authorized browser playback on the GPU PC
+while ingesting structured live game data and updating game understanding in real
+time. No physical camera is needed: All-22/broadcast are footage viewing angles.
+Screen-region capture, independent event ingestion, manual time alignment,
+incremental state, a local dashboard and session replay are implemented. Football
+recognition and learned multimodal fusion remain training milestones. Video files
+support repeatable testing.
+
 Development priorities, training experiments and acceptance gates are in the
 [roadmap](docs/ROADMAP.md). Record measured runs in the
 [experiment register](experiments/README.md).
@@ -39,7 +47,27 @@ If PowerShell activation is blocked, use `.\.venv\Scripts\python.exe` in place
 of `python` and `python -m nflcv.vision.app` in place of `nflcv-vision`.
 The doctor checks dependencies and device execution; it does not test desktop capture.
 
-## Run perception
+## Watch browser playback with live data
+
+See [the live-system guide](docs/LIVE_SYSTEM.md) for setup, event contracts,
+alignment assumptions and operating limits. No browser scripts or physical camera
+are required.
+
+```powershell
+nflcv-live --demo --duration 30 --output runs\demo-001.jsonl
+nflcv-live --list-games
+nflcv-live --espn --game-id GAME_ID_FROM_LIST --select-region --device 0 --output runs\browser-001.jsonl
+```
+
+Open the printed local dashboard URL. Real observation starts with unknown
+playback mode/delay; set them in the dashboard after checking timing. The built-in
+public scoreboard adapter labels its timestamps as approximate polling times.
+For provider-grade timestamps, use `--events-url` or `--events-file` with the
+normalized contract. Native capture setup also supports `--list-monitors` and
+`--region left,top,width,height`. Ctrl+C stops a session. A PowerShell launcher
+is available at `scripts/start-live.ps1`.
+
+## Standalone perception benchmark
 
 ```powershell
 nflcv-vision --source video --path "F:\nfl-vision\data\raw\test.mp4" --camera all22 --device 0
@@ -106,22 +134,18 @@ python -m compileall -q src main.py
 ```
 
 GitHub Actions checks Windows and Linux with synthetic video and mocked detections;
-it does not download weights or require a GPU. Video, weights, model bundles,
+it includes localhost HTTP integration tests and does not download weights or require a GPU. Video, weights, model bundles,
 virtual environments, secrets and run outputs are excluded by `.gitignore`.
 Dependencies have compatibility ranges, not an exact GPU environment lock. After
 validating on the GPU PC, save `python -m pip freeze > runs\gpu-environment.txt`
 with your benchmark results. Review the applicable Ultralytics code/model license
 before distributing or commercializing a derived application.
 
-To create and push the initial repository after reviewing the files:
+The public repository is [Lean-Hackman/nfl-cv-intelligence](https://github.com/Lean-Hackman/nfl-cv-intelligence).
+After local updates, use the usual commit/push workflow. On the GPU PC, pull and
+reinstall the editable package when entry points or dependencies change:
 
 ```powershell
-git init -b main
-git add .
-git diff --cached --stat
-git commit -m "Add NFL vision perception baseline and GPU setup"
-git remote add origin https://github.com/Lean-Hackman/nfl-cv-intelligence.git
-git push -u origin main
+git pull --ff-only
+python -m pip install -e ".[vision,dev]"
 ```
-
-No remote repository or credentials are configured by this project.

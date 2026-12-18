@@ -7,7 +7,7 @@ def draw(frame, detections, trails, fps, latency_ms, segment):
     for d in detections:
         x1, y1, x2, y2 = map(int, d['bbox_xyxy'])
         cv2.rectangle(output, (x1, y1), (x2, y2), (0, 255, 0), 2)
-        cv2.putText(output, f"person {d['track_id']} {d['confidence']:.2f}",
+        cv2.putText(output, f"#{d['track_id']} {d['confidence']:.2f}",
                     (x1, max(15, y1 - 5)), cv2.FONT_HERSHEY_SIMPLEX, .5, (0, 255, 0), 1)
     for points in trails.points.values():
         if len(points) > 1:
